@@ -1382,6 +1382,90 @@
         display: none;
       }
     }
+
+    /* =========================================================================
+       ★ 可改区：底部题词牌 "TO 某某某"
+       想换字体、颜色、大小、位置，都改下面这一段即可
+       ========================================================================= */
+    #dedicationPlaque {
+      position: fixed;
+      left: 50%;
+      bottom: clamp(18px, 3vh, 32px);
+      transform: translateX(-50%);
+      z-index: 16;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 8px 22px 9px;
+      border-radius: 999px;
+      /* 磨砂玻璃衬底：保证文字压在亮色青蛙上也看得清；不想要就把下面三行删掉 */
+      background: rgba(8, 12, 22, 0.52);
+      border: 1px solid rgba(255, 223, 125, 0.22);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+      pointer-events: none;
+      font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+      color: var(--accent-primary, #ffdf7d);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 22px rgba(255, 223, 125, 0.28);
+      opacity: 0;
+      animation: dedicationRise 1.3s 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      white-space: nowrap;
+    }
+
+    /* 名字两侧的细金线（不想要可整段删掉） */
+    #dedicationPlaque::before,
+    #dedicationPlaque::after {
+      content: "";
+      width: clamp(16px, 2.6vw, 32px);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, currentColor);
+      opacity: 0.45;
+      transform: translateY(-3px);
+    }
+
+    #dedicationPlaque::after {
+      background: linear-gradient(90deg, currentColor, transparent);
+    }
+
+    #dedicationPlaque .ded-label {
+      font-size: 10px;
+      letter-spacing: 0.34em;
+      opacity: 0.75;
+    }
+
+    #dedicationPlaque .ded-name {
+      font-size: clamp(16px, 1.75vw, 20px);
+      letter-spacing: 0.18em;
+      font-weight: 500;
+    }
+
+    #dedicationPlaque .ded-from {
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      opacity: 0.62;
+      font-style: italic;
+    }
+
+    @keyframes dedicationRise {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to   { opacity: 0.96; transform: translate(-50%, 0); }
+    }
+
+    @media (max-width: 680px) {
+      #dedicationPlaque {
+        bottom: 6px;
+        gap: 7px;
+        padding: 6px 14px 7px;
+      }
+      #dedicationPlaque::before,
+      #dedicationPlaque::after {
+        width: 12px;
+      }
+      #dedicationPlaque .ded-name {
+        font-size: 15px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1799,9 +1883,55 @@
     </div>
   </div>
 
+  <!-- ★ 可改区：题词牌 "TO 某某某"。名字可在下方 DEDICATION 配置里改，
+       也可以用链接参数覆盖：?to=小美&from=阿沣 -->
+  <div id="dedicationPlaque" role="note" aria-label="Dedication">
+    <span class="ded-label" id="dedLabel">TO</span>
+    <span class="ded-name" id="dedName">某某某</span>
+    <span class="ded-from" id="dedFrom" hidden></span>
+  </div>
+
   <script>
     (() => {
       'use strict';
+
+      // =========================================================================
+      // 0. ★★★ 用户自定义区（改这里最快）★★★
+      //    - 题词牌文字：下面的 DEDICATION
+      //    - 其它参数（主题配色 / 青蛙数量 / 树体尺寸 / 镜头 / 性能 / 音量）都在
+      //      后续对应常量处用「★ 可改」标注，搜索这几个字即可定位
+      // =========================================================================
+      const DEDICATION = {
+        enabled: true,      // 想隐藏整个题词牌就改成 false
+        to: '某某某',       // 收件人：改成你想送的人的名字（留空则不显示）
+        label: 'TO',        // 前缀，可改成 '致'、'FOR'、'给'
+        from: '',           // 署名：填了就显示 "FROM xxx"；留空则只显示 TO
+        // 也可以不改代码，用链接参数临时覆盖：?to=小美&from=阿沣
+      };
+
+      // 链接参数覆盖（分享时最方便）
+      try {
+        const qs = new URLSearchParams(window.location.search);
+        if (qs.has('to')) DEDICATION.to = qs.get('to') || '';
+        if (qs.has('from')) DEDICATION.from = qs.get('from') || '';
+        if (qs.has('label')) DEDICATION.label = qs.get('label') || 'TO';
+      } catch (e) { /* 参数异常时忽略，保持默认 */ }
+
+      // 渲染题词牌
+      (function renderDedicationPlaque() {
+        const plaque = document.getElementById('dedicationPlaque');
+        if (!plaque) return;
+        if (!DEDICATION.enabled || !DEDICATION.to) { plaque.remove(); return; }
+        const labelEl = document.getElementById('dedLabel');
+        const nameEl = document.getElementById('dedName');
+        const fromEl = document.getElementById('dedFrom');
+        if (labelEl) labelEl.textContent = DEDICATION.label;
+        if (nameEl) nameEl.textContent = DEDICATION.to;
+        if (fromEl && DEDICATION.from) {
+          fromEl.textContent = 'FROM ' + DEDICATION.from;
+          fromEl.hidden = false;
+        }
+      })();
 
       // =========================================================================
       // 1. Math & Wordless Ambient Pulse Feedback
@@ -1830,6 +1960,8 @@
       const PENTATONIC_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
       const CAROL_MELODY = [4, 4, 4, 4, 4, 4, 4, 6, 0, 2, 4, 5, 5, 5, 5, 4, 4, 4, 2, 2, 4, 2, 6];
 
+      // ★ 可改：音效音量。下面每个 gain.gain.setValueAtTime(0.0xx, …) 里的 0.0xx 就是音量：
+      // 数值越大越响（0.05 很轻，0.11 较明显）。想整体更小声，把各处 0.0xx 按比例改小即可。
       const SoundEngine = (() => {
         let ctx = null;
         let enabled = false;
@@ -2121,18 +2253,24 @@
       // =========================================================================
       // 4. Central Spatial & Rheology State
       // =========================================================================
-      const TREE_BASE_Y = 0.18;
-      const TREE_HEIGHT = 7.15;
-      const TREE_BASE_RADIUS = 3.28;
-      const SPIRAL_TURNS = 6.5;
-      const MAX_MOCHIS = 108;
+      // ★ 可改：树体几何。改这三个数字能整体放大/缩小圣诞树
+      const TREE_BASE_Y = 0.18;      // 树底高度（贴地就行，一般不用改）
+      const TREE_HEIGHT = 7.15;      // 树的总高度：想更高更瘦就调大
+      const TREE_BASE_RADIUS = 3.28; // 树底半径：想更粗更壮就调大
+      const SPIRAL_TURNS = 6.5;      // 螺旋圈数：越大，青蛙绕树转的圈越多
+      const MAX_MOCHIS = 108;        // 上限：最多允许挂多少只青蛙（防止拖太多卡死）
 
+      // ★ 可改：三个预设镜头（dist=机位距离，camY=机位高度，lookY=看向的高度）
       const CAMERA_LENSES = [
-        { dist: 11.0, camY: 3.65, lookY: 3.65 },
-        { dist: 8.6,  camY: 1.25, lookY: 4.55 },
-        { dist: 5.9,  camY: 4.05, lookY: 3.95 }
+        { dist: 11.0, camY: 3.65, lookY: 3.65 }, // 全景
+        { dist: 8.6,  camY: 1.25, lookY: 4.55 }, // 仰拍
+        { dist: 5.9,  camY: 4.05, lookY: 3.95 }  // 近景
       ];
 
+      // ★ 可改：主题配色（页面左下/左上那 5 个色球 + 自动交响用的就是这组）
+      // 每个主题都是一套色板：skyTop/skyMid=天空，auroraA/B/C=极光，foliage=树体，
+      // jewels=挂饰宝石，lakeGlow=湖面反光，uiAccent=界面强调色。
+      // 想加新主题：直接复制一整段 { ... } 改颜色即可；第一组是默认主题。
       const HAUTE_PALETTES = [
         {
           name: 'Imperial Emerald & Champagne',
@@ -2275,10 +2413,12 @@
       camera.position.set(0, 3.65, 11.0);
 
       const renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: true,                 // 抗锯齿：关掉更省性能，但边缘会毛糙
         powerPreference: 'high-performance',
-        preserveDrawingBuffer: true
+        preserveDrawingBuffer: true      // 截图/导出图片需要保留缓冲，别关
       });
+      // ★ 可改：渲染精度。上限 2 表示按 2 倍像素渲染（最清晰也最吃性能）
+      // 老旧手机/核显卡顿可改成 1 或 1.5；想更清晰可以试 2.5（很吃显卡）
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputEncoding = THREE.sRGBEncoding;
@@ -2336,6 +2476,7 @@
       const jadeGlowTex = makeGlowTexture('rgba(235,255,245,1)', 'rgba(110,231,183,0.42)');
       const roseGlowTex = makeGlowTexture('rgba(255,240,246,1)', 'rgba(244,109,133,0.42)');
 
+      // ★ 可改：默认主题。0=翡翠香槟（绿金）1=棱镜极光 2=绯红鎏金 3=樱花粉钻 4=冰川青金 5=京都金箔
       const initPal = HAUTE_PALETTES[0];
 
       const skyUniforms = {
@@ -3169,14 +3310,18 @@
       const mochiItems = [];
       const mochiHitMeshes = [];
 
+      // ★ 可改：青蛙的分布（总数 = 各层 count 之和，现在是 64 只）
+      // hNorm = 高度占比（0 树底、1 树尖）；count = 这一层几只；scale = 这一层的大小
+      // 想更热闹：把每层 count 乘大一点（总数别超过 MAX_MOCHIS）；
+      // 想更稀疏：把 count 调小；层数也可以自行增删
       const MOCHI_TIERS = [
-        { hNorm: 0.080, count: 15, scale: 1.24 },
+        { hNorm: 0.080, count: 15, scale: 1.24 }, // 底部最宽一圈
         { hNorm: 0.205, count: 13, scale: 1.18 },
         { hNorm: 0.335, count: 11, scale: 1.12 },
         { hNorm: 0.465, count: 9,  scale: 1.06 },
         { hNorm: 0.595, count: 7,  scale: 1.00 },
         { hNorm: 0.720, count: 5,  scale: 0.94 },
-        { hNorm: 0.835, count: 4,  scale: 0.88 }
+        { hNorm: 0.835, count: 4,  scale: 0.88 }  // 顶部最小一圈
       ];
 
       function computeModeSlots(idx, totalEst, hangSlot) {
@@ -3467,8 +3612,10 @@
       // 3D Wax-Sealed Greeting Envelopes
       const greetingCards3D = [];
       const greetingCardHits = [];
+      // ★ 可改：树上默认挂的 4 张贺卡文案（to=抬头，body=正文，from=落款，paper=纸张配色）
+      // 想直接改成"to 某某某"，把第一条的 to 换掉即可；点右上角「+」还能自己加卡
       const CARD_TEMPLATES = [
-        { to: 'To You', body: 'May your winter stay soft, bright, and unhurried.', from: '✦', paper: 'custard' },
+        { to: 'To 某某某', body: 'May your winter stay soft, bright, and unhurried.', from: '✦', paper: 'custard' },
         { to: '♡', body: 'Starlight on the boughs, warmth on the mirror lake.', from: 'Yours', paper: 'blush' },
         { to: 'Dear Friend', body: 'Wishing you gentle days and luminous nights ahead.', from: 'With Warmth', paper: 'mint' },
         { to: 'Winter Solstice', body: 'Every small light gathered in the dark shines for you.', from: '✦', paper: 'velvet' }
