@@ -1,5 +1,7 @@
 # MochiTree
 
+> **维护状态（2026-12-22）：已冻结（maintenance mode）。** 本仓库仅保留源码与历史记录，不再新增功能，也不处理 issue / PR。
+
 一棵挂着 64 只麻薯青蛙的 three.js 3D 网页，单文件 HTML，浏览器打开即可看到。
 
 - 原项目：https://github.com/xjsbx8/mochi-tree（MIT，Copyright (c) 2026 MochiServe Studio）
